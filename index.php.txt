@@ -1,0 +1,45 @@
+<?php
+// 1. استقبال البيانات القادمة من تليجرام عند إرسال أي رسالة
+$content = file_get_contents("php://input");
+$update = json_decode($content, true);
+
+// 2. استخراج نص الرسالة ورقم الشات (chat_id) ورقم الشخص المردود عليه
+$message = $update['message']['text'] ?? '';
+$chat_id = $update['message']['chat']['id'] ?? '';
+$reply_to_user = $update['message']['reply_to_message']['from']['id'] ?? null;
+
+// 3. الـ Token الخاص ببوتك
+$token = "8971186865:AAHptIqZgV0UIMzA3jQg5tQ2Y5kny08rrH4";
+
+// 4. دالة إرسال الرسائل إلى تليجرام
+function sendMessage($chat_id, $text, $token) {
+    $url = "https://api.telegram.org/bot$token/sendMessage?chat_id=$chat_id&text=" . urlencode($text);
+    file_get_contents($url);
+}
+
+// -------------------------------------------------------------
+// الأوامر الخاصة بالبوت:
+
+// أمر التشغيل الرئيسي /start
+if ($message == '/start') {
+    sendMessage($chat_id, "أهلاً بك! البوت التجريبي شغال بنجاح 🎉", $token);
+}
+
+// أمر تجريبي للتأكد من سرعة السيرفر /ping
+if ($message == '/ping') {
+    sendMessage($chat_id, "Pong! 🏓 السيرفر متصل وشغال بنجاح.", $token);
+}
+
+// أمر تنفيذي: طرد عضو عند الرد على رسالته بـ /kick
+if (strpos($message, '/kick') === 0 && $reply_to_user) {
+    // طرد العضو (بان)
+    $url = "https://api.telegram.org/bot$token/banChatMember?chat_id=$chat_id&user_id=$reply_to_user";
+    file_get_contents($url);
+    
+    // فك الحظر فوراً ليصبح "طرد" فقط ويمكنه العودة برابط
+    $unbanUrl = "https://api.telegram.org/bot$token/unbanChatMember?chat_id=$chat_id&user_id=$reply_to_user";
+    file_get_contents($unbanUrl);
+
+    sendMessage($chat_id, "تم طرد العضو بنجاح!", $token);
+}
+?>
